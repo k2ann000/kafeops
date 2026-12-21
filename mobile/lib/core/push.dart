@@ -11,7 +11,7 @@ abstract interface class PushService {
   /// The Firebase installation ID, which is the address the server sends to.
   Stream<String> get ids;
 
-  /// Text of notifications that arrive while the app is open; Android shows the others itself.
+  /// Text of notifications that arrive while the app is open; the phone shows the others itself.
   Stream<String> get messages;
 
   /// Asks for permission if needed; the ID then arrives on [ids].

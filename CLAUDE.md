@@ -26,8 +26,23 @@ Solo developer (Kaan). Goal: working product used daily in a pilot branch (Coffe
 - Flutter 3.50.3. Build the app with `--dart-define=API_URL=https://branchops-api.onrender.com`.
   - Android: `flutter build apk --release --dart-define=...`, handed over as KafeOps-test-N.apk.
   - iOS: no Apple Developer account yet. On a Mac: Xcode, free Personal Team, `flutter run --release --dart-define=...` by cable; the install expires after 7 days.
-- iOS has no push yet: main.dart skips Firebase on iOS until GoogleService-Info.plist, an APNs key and the push capability are set up (needs the paid account).
+  - Mac setup: Xcode 27.3 runs simulators on the iOS 27.3 runtime (`xcodebuild -downloadPlatform iOS`, about 9 GB). Flutter generates Podfile and Podfile.lock; they are not in the repo. If `pod install` says the specs repository is too out-of-date: `cd mobile/ios && pod install --repo-update`.
+- iOS push: Firebase runs on iOS (ios/Runner/GoogleService-Info.plist). Pushes from the server do not reach iOS yet: see "iOS push: steps left" below.
+  - The push entitlement (Runner.entitlements) is set for simulator builds only, because the free Personal Team cannot sign it for an iPhone.
+  - Test on the simulator without Firebase: `xcrun simctl push booted com.kaanavdan.branchops payload.apns`. The payload needs `gcm.message_id` next to `aps`, or the open app ignores it.
 - codemagic.yaml: cloud macOS builds, started by hand (personal account, 250 free minutes a month).
+
+## iOS push: steps left
+The app and the backend are ready (`FcmPushSender` already sends an APNs section; Android works). Only Apple and Firebase setup is missing. In order:
+1. Merge the iOS push PR (branch `ios-push`) into `main`. Render redeploys; the backend needs no change.
+2. Join the Apple Developer Program (paid, yearly) with the Apple ID that will own the app.
+3. Apple Developer → Certificates, Identifiers & Profiles → Keys → new key with "Apple Push Notifications service (APNs)". Download the .p8 file (only possible once), keep it out of the repo, and note the Key ID and the Team ID.
+4. Firebase Console, project `kafeops-436b2` → Project settings → Cloud Messaging → Apple app `com.kaanavdan.branchops` → APNs authentication key: upload the .p8 with the Key ID and Team ID. One key serves both development and production.
+5. Xcode, `mobile/ios/Runner.xcworkspace` → Runner target → Signing & Capabilities: choose the paid team and add "Push Notifications". Then make `CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements` apply to every build: in project.pbxproj drop the `[sdk=iphonesimulator*]` condition in Debug, Release and Profile. Keep `aps-environment` at `development`; Xcode switches it to `production` when exporting for TestFlight or the App Store.
+6. Test end to end on an iPhone (`flutter run --release --dart-define=...` by cable) and on the simulator: log in as Manager and allow notifications; from another phone, as Staff, report a product as Bitti → the iPhone gets the push. Approving or rejecting → the reporter gets one. Check foreground (in-app message) and background (banner). If nothing arrives, read the Render logs for FCM errors.
+7. Update this file: the iOS lines above (free Personal Team, 7 days, simulator-only entitlement) and this section.
+
+Later, ask first: with the paid account, pilot iPhones could get the app through TestFlight instead of cable installs (Codemagic can sign and upload with an App Store Connect API key).
 
 ## Repo layout
 ```

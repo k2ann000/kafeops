@@ -1,5 +1,4 @@
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,13 +16,11 @@ import 'modules/shortage/shortage.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Firebase has no iOS configuration yet, and starting it without one fails.
-  final hasPush = defaultTargetPlatform != TargetPlatform.iOS;
-  if (hasPush) await Firebase.initializeApp();
+  await Firebase.initializeApp();
   runApp(
     ProviderScope(
       retry: (_, _) => null, // Errors are shown with a retry button instead.
-      overrides: [if (hasPush) pushServiceProvider.overrideWithValue(FirebasePushService())],
+      overrides: [pushServiceProvider.overrideWithValue(FirebasePushService())],
       child: const App(),
     ),
   );
